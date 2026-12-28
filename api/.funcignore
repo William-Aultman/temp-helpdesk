@@ -1,0 +1,4 @@
+test/
+local.settings.json*
+node_modules/azurite/
+.azurite/

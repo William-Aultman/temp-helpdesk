@@ -1,0 +1,15 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "HELPDESK_STORAGE_CONNECTION_STRING": "UseDevelopmentStorage=true",
+    "HELPDESK_AGENTS_JSON": "[{\"email\":\"tech@example.org\",\"name\":\"Demo Technician\"}]",
+    "HELPDESK_MAILBOX": "helpdesk@example.org",
+    "ALLOWED_SENDER_DOMAINS": "example.org",
+    "APP_ORIGIN": "http://localhost:4280",
+    "ALLOW_MAIL_INGEST": "false",
+    "ALLOW_MAIL_SEND": "false",
+    "AUTO_ACK": "false"
+  }
+}
