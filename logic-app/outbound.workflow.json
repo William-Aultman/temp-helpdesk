@@ -1,0 +1,147 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "$connections": {
+      "type": "Object",
+      "defaultValue": {}
+    },
+    "mailKey": {
+      "type": "SecureString"
+    },
+    "mailbox": {
+      "type": "String"
+    },
+    "baseUrl": {
+      "type": "String"
+    }
+  },
+  "triggers": {
+    "Every_minute": {
+      "type": "Recurrence",
+      "recurrence": {
+        "frequency": "Minute",
+        "interval": 1
+      },
+      "runtimeConfiguration": {
+        "concurrency": {
+          "runs": 1
+        }
+      }
+    }
+  },
+  "actions": {
+    "Claim_email": {
+      "type": "Http",
+      "runAfter": {},
+      "runtimeConfiguration": {
+        "secureData": {
+          "properties": [
+            "inputs",
+            "outputs"
+          ]
+        }
+      },
+      "inputs": {
+        "uri": "@concat(parameters('baseUrl'), '/api/mail/claim')",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Helpdesk-Mail-Key": "@parameters('mailKey')",
+          "X-Helpdesk-Mailbox": "@parameters('mailbox')"
+        },
+        "body": {},
+        "retryPolicy": {
+          "type": "none"
+        }
+      }
+    },
+    "If_email_queued": {
+      "type": "If",
+      "runAfter": {
+        "Claim_email": [
+          "Succeeded"
+        ]
+      },
+      "expression": "@not(empty(body('Claim_email')?['job']))",
+      "actions": {
+        "Send_email": {
+          "type": "ApiConnection",
+          "runAfter": {},
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs",
+                "outputs"
+              ]
+            }
+          },
+          "inputs": {
+            "host": {
+              "connection": {
+                "name": "@parameters('$connections')['office365']['connectionId']"
+              }
+            },
+            "method": "post",
+            "path": "/v2/SharedMailbox/Mail",
+            "body": {
+              "MailboxAddress": "@parameters('mailbox')",
+              "To": "@body('Claim_email')?['job']?['to']",
+              "Subject": "@body('Claim_email')?['job']?['subject']",
+              "Body": "@body('Claim_email')?['job']?['bodyHtml']",
+              "Importance": "Normal"
+            },
+            "retryPolicy": {
+              "type": "none"
+            }
+          }
+        },
+        "Complete_email": {
+          "type": "Http",
+          "runAfter": {
+            "Send_email": [
+              "Succeeded",
+              "Failed",
+              "TimedOut",
+              "Skipped"
+            ]
+          },
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs",
+                "outputs"
+              ]
+            }
+          },
+          "inputs": {
+            "uri": "@concat(parameters('baseUrl'), '/api/mail/complete')",
+            "method": "POST",
+            "headers": {
+              "Content-Type": "application/json",
+              "X-Helpdesk-Mail-Key": "@parameters('mailKey')",
+              "X-Helpdesk-Mailbox": "@parameters('mailbox')"
+            },
+            "body": {
+              "ticketId": "@body('Claim_email')?['job']?['ticketId']",
+              "eventId": "@body('Claim_email')?['job']?['eventId']",
+              "lease": "@body('Claim_email')?['job']?['lease']",
+              "outcome": "@if(equals(actions('Send_email').status,'Succeeded'),'Sent','Unconfirmed')"
+            },
+            "retryPolicy": {
+              "type": "exponential",
+              "count": 4,
+              "interval": "PT10S",
+              "minimumInterval": "PT5S",
+              "maximumInterval": "PT1M"
+            }
+          }
+        }
+      },
+      "else": {
+        "actions": {}
+      }
+    }
+  },
+  "outputs": {}
+}

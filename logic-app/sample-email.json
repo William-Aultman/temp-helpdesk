@@ -1,1 +1,12 @@
-
+{
+  "from": "requester@example.org",
+  "subject": "Unable to connect to VPN",
+  "body": "<p>My VPN is timing out after MFA.</p>",
+  "isHtml": true,
+  "internetMessageId": "<demo-001@example.org>",
+  "conversationId": "demo-conversation-001",
+  "importance": "high",
+  "receivedDateTime": "2026-12-01T12:00:00Z",
+  "hasAttachments": true,
+  "attachments": [{"name":"sample.txt", "contentBytes":"U2FtcGxlIGRpYWdub3N0aWMgdGV4dA==","size":22}]
+}
